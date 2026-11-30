@@ -315,6 +315,12 @@ public export
 0 QAtom : Type
 QAtom = MolAtom' SciFiSym () () ()
 
+||| Query atom loaded from a .mol file with perceived atom type and
+||| computed implicit hydrogen count
+public export
+0 QAtomAT : Type
+QAtomAT = MolAtom' SciFiSym HCount AtomType ()
+
 public export
 Cast Elem a => Cast Elem (MolAtom' a () () ()) where
   cast el = MkAtom (cast el) 0 [0,0,0] NoRadical () () () Nothing
