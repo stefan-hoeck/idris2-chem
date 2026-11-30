@@ -60,6 +60,11 @@ export
 unknown : AtomType
 unknown = AT "unknown" 0 None 0 0 0
 
+||| Placeholder for query atom types
+export
+query : AtomType
+query = AT "query" 0 None 0 0 0
+
 export
 hasPiBonds : Bonds -> Bool
 hasPiBonds (BS _ d t) = d > 0 || t > 0

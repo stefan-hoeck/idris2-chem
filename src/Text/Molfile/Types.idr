@@ -428,6 +428,10 @@ public export
 MolGraphAT = MolGraph' Isotope HCount AtomType ()
 
 public export
+0 QMolGraph : Type
+QMolGraph = MolGraph' SciFiSym () () ()
+
+public export
 0 QMolGraphAT : Type
 QMolGraphAT = MolGraph' SciFiSym HCount AtomType ()
 
@@ -457,6 +461,10 @@ MolfileAT = Molfile' Isotope HCount AtomType ()
 public export
 0 QMolfile : Type
 QMolfile = Molfile' SciFiSym () () ()
+
+public export
+0 QMolfileAT : Type
+QMolfileAT = Molfile' SciFiSym HCount AtomType ()
 
 --------------------------------------------------------------------------------
 --          Error

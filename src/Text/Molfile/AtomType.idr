@@ -19,8 +19,26 @@ calcMolAtomType ns a =
       (hy,at) := atomTypeAndHydrogens (cast a.elem) a.radical a.charge bs
    in {type := at, hydrogen := hy} a
 
+||| Like `calcMolAtomType` but assigns the `query` atom type to query atoms.
+export
+calcQMolAtomType :
+     {auto fld : Foldable f}
+  -> f MolBond
+  -> Atom SciFiSym Charge p Radical h t c l
+  -> Atom SciFiSym Charge p Radical HCount AtomType c l
+calcQMolAtomType ns a =
+  case a.elem of
+    El i => {elem := El i} (calcMolAtomType {f,p,h,t,c,l} ns $ {elem := i} a)
+    _    => {type := query, hydrogen := 0} a
+
 ||| Perceive atom types and implicit hydrogens for a .mol-file graph
 export %inline
 perceiveMolAtomTypes : MolGraph -> MolGraphAT
 perceiveMolAtomTypes (G o g) =
   G o $ mapWithCtxt (\_,(A a ns) => calcMolAtomType ns a) g
+
+||| Perceive atom types and implicit hydrogens for a .mol-file graph
+export %inline
+perceiveQMolAtomTypes : QMolGraph -> QMolGraphAT
+perceiveQMolAtomTypes (G o g) =
+  G o $ mapWithCtxt (\_,(A a ns) => calcQMolAtomType ns a) g
