@@ -99,6 +99,26 @@ ModPoint MolAtomAT where
   modPoint f = {position $= modPoint f}
 
 public export
+GetPoint QAtom where
+  gtrans = Mol
+  point = point . position
+
+public export
+ModPoint QAtom where
+  mtrans = Mol
+  modPoint f = {position $= modPoint f}
+
+public export
+GetPoint QAtomAT where
+  gtrans = Mol
+  point = point . position
+
+public export
+ModPoint QAtomAT where
+  mtrans = Mol
+  modPoint f = {position $= modPoint f}
+
+public export
 (m : ModPoint a) => ModPoint (Graph b a) where
   mtrans = mtrans @{m}
   modPoint = map . modPoint
