@@ -472,6 +472,10 @@ public export
 0 QMolfileAT : Type
 QMolfileAT = Molfile' SciFiSym HCount AtomType ()
 
+export
+Cast (Molfile' Isotope h t c) (Molfile' SciFiSym h t c) where
+  cast m = {graph $= map {elem $= El}} m
+
 --------------------------------------------------------------------------------
 --          Error
 --------------------------------------------------------------------------------
