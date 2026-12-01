@@ -71,6 +71,10 @@ smilesToMol s =
          mg := bimap (toMolbond . order) toMolatomAT cg
       in Right $ MkMolfile "" "" "" (G k mg) []
 
+export %inline
+smilesToQMol : String -> Either String QMolfileAT
+smilesToQMol = map cast . smilesToMol
+
 export
 mol : String -> IO ()
 mol = putStrLn . either interpolate writeMolfile . smilesToMol
