@@ -78,12 +78,9 @@ ctab = P H1 init ctabTrans snocChunk ctabErr ctabEOI
 
 parameters {auto has : Has (ParseError MolErr) es}
 
-  export
-  toMolfile : Origin -> String -> QMolfile -> ChemRes es Molfile
-  toMolfile o s (MkMolfile n i c g d) =
-    case traverseEither toMolAtom g of
-      Left x  => Left (inject $ toParseError o s (B (Custom x) NoBounds))
-      Right h => Right (MkMolfile n i c h d)
+  toMF : Origin -> String -> QMolfile -> ChemRes es Molfile
+  toMF o s m =
+    mapFst (\x => inject $ toParseError o s (B (Custom x) NoBounds)) (toMolfile m)
 
   ||| Reads a single `Molfile` entry from a string.
   |||
@@ -114,7 +111,7 @@ parameters {auto has : Has (ParseError MolErr) es}
   ||| and optional SD delimiter (`"$$$$"`).
   export %inline
   readMolFrom : Origin -> String -> ChemRes es Molfile
-  readMolFrom o s = readQMolFrom o s >>= toMolfile o s
+  readMolFrom o s = readQMolFrom o s >>= toMF o s
 
   ||| Convenience alias for `readMolFrom Virtual`.
   export %inline
@@ -138,7 +135,7 @@ parameters {auto has : Has (ParseError MolErr) es}
   ||| The entries can be either in V2000 or V3000 format or a mixture of both.
   export %inline
   readSDFFrom : Origin -> String -> ChemRes es (List Molfile)
-  readSDFFrom o s = readQSDFFrom o s >>= traverse (toMolfile o s)
+  readSDFFrom o s = readQSDFFrom o s >>= traverse (toMF o s)
 
   ||| Convenience alias for `readSDFFrom Virtual`.
   export %inline

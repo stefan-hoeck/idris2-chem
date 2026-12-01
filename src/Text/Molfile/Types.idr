@@ -513,3 +513,7 @@ toMolAtom x =
   case x.elem of
     El i => Right $ {elem := i} x
     as   => Left (MSym as)
+
+export
+toMolfile : Molfile' SciFiSym h t c -> Either MolErr (Molfile' Isotope h t c)
+toMolfile m = (\g2 => {graph := g2} m) <$> traverseEither toMolAtom m.graph
