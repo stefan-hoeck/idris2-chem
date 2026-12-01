@@ -441,6 +441,10 @@ public export
 0 QMolGraphAT : Type
 QMolGraphAT = MolGraph' SciFiSym HCount AtomType ()
 
+export %inline
+toQMolgraph : MolGraph' Isotope h t c -> MolGraph' SciFiSym h t c
+toQMolgraph = map {elem $= El}
+
 public export
 record Molfile' (a,h,t,c : Type) where
   constructor MkMolfile
@@ -474,7 +478,7 @@ QMolfileAT = Molfile' SciFiSym HCount AtomType ()
 
 export
 Cast (Molfile' Isotope h t c) (Molfile' SciFiSym h t c) where
-  cast m = {graph $= map {elem $= El}} m
+  cast = {graph $= toQMolgraph}
 
 --------------------------------------------------------------------------------
 --          Error
