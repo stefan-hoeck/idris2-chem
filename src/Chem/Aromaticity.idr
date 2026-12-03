@@ -6,11 +6,12 @@ import Chem.Elem
 import Chem.Isotope
 import Chem.Types
 import Data.Graph.Indexed
-import Data.Graph.Indexed.Util.Bipartite
 import Data.Graph.Indexed.Ring.Relevant
+import Data.Graph.Indexed.Util.Bipartite
 import Data.SortedMap
 import Data.SortedSet
 import Derive.Prelude
+import Text.Molfile.Types
 
 %default total
 %language ElabReflection
@@ -72,6 +73,26 @@ totalBondOrder (ABS s a d t) =
 -- Utilities
 --------------------------------------------------------------------------------
 
+public export
+data AromContrib : Type where
+  None : AromContrib
+  Val  : Nat -> AromContrib
+  Any  : AromContrib
+
+%runElab derive "AromContrib" [Show,Eq]
+
+export
+Semigroup AromContrib where
+  None  <+> _     = None
+  _     <+> None  = None
+  Any   <+> _     = Any
+  _     <+> Any   = Any
+  Val x <+> Val y = Val (x+y)
+
+export
+Monoid AromContrib where
+  neutral = Val 0
+
 0 Edges : Nat -> Type
 Edges k = SortedSet (Fin k, Fin k)
 
@@ -83,33 +104,35 @@ hasEdge x y = contains (toPair x y)
 
 -- we use `n & 7 == 4` here, because the contribution of
 -- every node is counted twice
-hueckel : Nat -> Bool
-hueckel n = prim__and_Integer (cast n) 7 == 4
+hueckel : AromContrib -> Bool
+hueckel None    = False
+hueckel Any     = True
+hueckel (Val n) = prim__and_Integer (cast n) 7 == 4
 
 --------------------------------------------------------------------------------
 -- Aromaticity Perception
 --------------------------------------------------------------------------------
 
 parameters {0 e,n   : Type}
-           (contrib : n -> Maybe Nat)
+           (contrib : n -> AromContrib)
 
   ||| Perceives aromaticity for a mol graph using the given contribution
   ||| function.
   export
   aromatizeI : {k : _} -> IGraph k e n -> IGraph k (AromBond e) n
   aromatizeI {k} g =
-    let bs := foldl (pairs [] 0) empty (map ecycle . cr $ computeCrAndMCB g)
+    let bs := foldl (pairs [] neutral) empty (map ecycle . cr $ computeCrAndMCB g)
      in IG $ mapWithIndex (toArom bs) g.graph
 
     where
       toArom : Edges k -> Fin k -> Adj k e n -> Adj k (AromBond e) n
       toArom ps m = {neighbours $= mapKV (\n,v => AB v $ hasEdge m n ps)}
 
-      pairs : List (Fin k, Fin k) -> Nat -> Edges k -> ECycle k -> Edges k
+      pairs : List (Fin k, Fin k) -> AromContrib -> Edges k -> ECycle k -> Edges k
       pairs xs k es all@(E x y _ :: ys) =
-        case [| contrib (lab g x) + contrib (lab g y) |] of
-          Nothing => es
-          Just v  => pairs (toPair x y :: xs) (k+v) es ys
+        case contrib (lab g x) <+> contrib (lab g y) of
+          None => es
+          v    => pairs (toPair x y :: xs) (k<+>v) es ys
       pairs xs k es [] = if hueckel k then foldl (flip insert) es xs else es
 
   ||| Perceives aromaticity for a mol graph using the given contribution
@@ -149,8 +172,20 @@ atMap =
     ]
 
 export
-atomType : Cast e Elem => Atom e Charge p r h AtomType c l -> Maybe Nat
-atomType a = lookup (cast a.elem, a.charge, a.type.hybridization) atMap
+atomType : Cast e Elem => Atom e Charge p r h AtomType c l -> AromContrib
+atomType a =
+  maybe None Val $ lookup (cast a.elem, a.charge, a.type.hybridization) atMap
+
+export
+sciFiSym : Cast e SciFiSym => Atom e Charge p r h AtomType c l -> AromContrib
+sciFiSym (MkAtom el c p r h t ch lb) =
+  case cast {to = SciFiSym} el of
+    El i => atomType $ MkAtom i c p r h t ch lb
+    x    => case t.hybridization of
+      SP3 => Any
+      SP2 => Val 1
+      SP  => Val 1
+      _   => None
 
 --------------------------------------------------------------------------------
 -- Kekulization
