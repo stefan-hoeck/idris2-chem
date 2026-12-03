@@ -27,22 +27,39 @@ testStereo s n x exp =
     Left f  => failWith Nothing (graphErr s n f)
     Right g => stereoBonds g x === exp
 
-prop_stereo : Property
-prop_stereo =
+||| Tests the openbabel specification for the pov atom.
+||| We look from the first in the list to the chiral centre.
+prop_stereo_pov : Property
+prop_stereo_pov =
   property1 $ Prelude.do
-    testStereo "N[C@](Br)(O)C" 5 1 [Bnd 0, Bnd 2, Bnd 3, Bnd 4]
-    testStereo "[C@@](C)(Br)(O)N" 5 0 [Bnd 1, Bnd 2, Bnd 3, Bnd 4]
-    testStereo "FC1C[C@](Br)(Cl)CCC1" 9 3 [Bnd 2, Bnd 4, Bnd 5, Bnd 6]
-    testStereo "[C@]1(Br)(Cl)CCCC(F)C1" 9 0 [Bnd 8, Bnd 1, Bnd 2, Bnd 3]
-    testStereo "N[C@H](O)C" 4 1 [Bnd 0, ImpH, Bnd 2, Bnd 3]
-    testStereo "N1C2C3O[C@]123" 5 4 [Bnd 3, Bnd 0, Bnd 1, Bnd 2]
-    testStereo "[C@]123OC1C2N3" 5 0 [Bnd 2, Bnd 3, Bnd 4, Bnd 1]
-    testStereo "[C@H](N)(O)C" 4 0 [ImpH, Bnd 1, Bnd 2, Bnd 3]
-    testStereo "[C@@H]12C(N1)O2" 4 0 [ImpH, Bnd 2, Bnd 3, Bnd 1]
+  -- X[..].. -> w/wo H; w/wo Ringe; 4 tests
+  -- wo H, wo R
+  testStereo "N[C@@](Br)(C)O" 5 1 [Bnd 0, Bnd 2, Bnd 3, Bnd 4]
+  -- w H, wo R
+  testStereo "N[C@H](O)C" 4 1 [Bnd 0, ImpH, Bnd 2, Bnd 3]
+  -- wo H, w R
+  testStereo "O1N[C@]1(C)Br" 5 2 [Bnd 1, Bnd 0, Bnd 3, Bnd 4]
+  -- w H, w R
+  testStereo "O1N[C@H]1Br" 4 2 [Bnd 1, ImpH, Bnd 0, Bnd 3]
+
+  --  [..H].. -> w/wo Rings; 2 tests
+  --  wo R
+  testStereo "[C@H](N)(O)C" 4 0 [ImpH, Bnd 1, Bnd 2, Bnd 3]
+  --  w R
+  testStereo "[C@H](N)(O1)C1" 4 0 [ImpH, Bnd 1, Bnd 2, Bnd 3]
+
+  --  [..]X.. -> 1 test
+  testStereo "[C@](C)(Br)(N)O" 5 0 [Bnd 1, Bnd 2, Bnd 3, Bnd 4]
+
+  --  [..]1 -> w/wo Zusatzringe; 2 tests
+  -- only openings
+  testStereo "[C@@]12(NC1)OCC2" 6 0 [Bnd 2, Bnd 5, Bnd 1, Bnd 3]
+  -- closing and opening
+  testStereo "C1N[C@@]12CCO2" 6 2 [Bnd 1, Bnd 0, Bnd 5, Bnd 3]
 
 export
 props : Group
 props =
   MkGroup "Text.Smiles.Stereo"
-    [ ("prop_stereo", prop_stereo)
+    [ ("prop_stereo_pov", prop_stereo_pov)
     ]
