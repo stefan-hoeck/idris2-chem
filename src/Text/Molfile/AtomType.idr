@@ -29,7 +29,22 @@ calcQMolAtomType :
 calcQMolAtomType ns a =
   case a.elem of
     El i => {elem := El i} (calcMolAtomType {f,p,h,t,c,l} ns $ {elem := i} a)
-    _    => {type := query, hydrogen := 0} a
+    _    => {type := qtype, hydrogen := 0} a
+
+  where
+    qtype : AtomType
+    qtype =
+      case a.elem of
+        Ak => query
+        Cy => query
+        Cb => query
+        Hy => query
+        X  => querySP3
+        _  => case foldMap (toBonds . type) ns of
+          BS _ _     (S _) => querySP
+          BS 0 2     _     => querySP
+          BS _ (S _) _     => querySP2
+          _                => querySP3
 
 ||| Perceive atom types and implicit hydrogens for a .mol-file graph
 export %inline

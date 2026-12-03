@@ -179,7 +179,7 @@ molQuery sg = let G o g := aromatize atomType sg in toQuery g
 ||| Convert a .mol-file graph to one used as a query in a substructure search.
 export
 qmolQuery : QMolGraphAT -> QueryGraph
-qmolQuery sg = let G o g := aromatize atomType sg in toQuery g
+qmolQuery sg = let G o g := aromatize sciFiSym sg in toQuery g
 
 ||| Convert a .mol-file graph to one used as a target in a substructure search.
 export

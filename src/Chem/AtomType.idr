@@ -65,6 +65,24 @@ export
 query : AtomType
 query = AT "query" 0 None 0 0 0
 
+||| Placeholder for sp-hybrid query atom types
+||| (bound to triple bonds or two double bonds)
+export
+querySP : AtomType
+querySP = AT "query.sp" 0 SP 0 0 0
+
+||| Placeholder for sp2-hybrid query atom types
+||| (bound to one double bond)
+export
+querySP2 : AtomType
+querySP2 = AT "query.sp2" 0 SP2 0 0 0
+
+||| Placeholder for sp3-hybrid query atom types
+||| (bound to only single bonds)
+export
+querySP3 : AtomType
+querySP3 = AT "query.sp3" 0 SP3 0 0 0
+
 export
 hasPiBonds : Bonds -> Bool
 hasPiBonds (BS _ d t) = d > 0 || t > 0
