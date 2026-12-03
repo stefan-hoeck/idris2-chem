@@ -77,6 +77,7 @@ public export
 data AromContrib : Type where
   None : AromContrib
   Val  : Nat -> AromContrib
+  Que  : Nat -> AromContrib
   Any  : AromContrib
 
 %runElab derive "AromContrib" [Show,Eq]
@@ -87,6 +88,9 @@ Semigroup AromContrib where
   _     <+> None  = None
   Any   <+> _     = Any
   _     <+> Any   = Any
+  Que x <+> Que y = Que (x+y)
+  Que x <+> Val y = Que (x+y)
+  Val x <+> Que y = Que (x+y)
   Val x <+> Val y = Val (x+y)
 
 export
@@ -107,6 +111,7 @@ hasEdge x y = contains (toPair x y)
 hueckel : AromContrib -> Bool
 hueckel None    = False
 hueckel Any     = True
+hueckel (Que n) = prim__and_Integer (cast n) 7 == 4
 hueckel (Val n) = prim__and_Integer (cast n) 7 == 4
 
 --------------------------------------------------------------------------------
@@ -181,10 +186,10 @@ sciFiSym : Cast e SciFiSym => Atom e Charge p r h AtomType c l -> AromContrib
 sciFiSym (MkAtom el c p r h t ch lb) =
   case cast {to = SciFiSym} el of
     El i => atomType $ MkAtom i c p r h t ch lb
-    x    => case t.hybridization of
+    _    => case t.hybridization of
       SP3 => Any
-      SP2 => Val 1
-      SP  => Val 1
+      SP2 => Que 1
+      SP  => Que 1
       _   => None
 
 --------------------------------------------------------------------------------
