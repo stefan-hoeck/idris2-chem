@@ -19,6 +19,7 @@ modules = Chem
         , Chem.AtomType
         , Chem.Data
         , Chem.Elem
+        , Chem.Fingerprint
         , Chem.Formula
         , Chem.Isotope
         , Chem.Parity
