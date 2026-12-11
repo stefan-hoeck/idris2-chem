@@ -19,7 +19,7 @@ parameters {0 b,e,c,p,r,t,ch,l : Type}
   export %inline
   isElem : Cast e Elem => Elem -> Fin k -> Bool
   isElem el = (el ==) . cast . elem . lab g
-  
+
   ||| True, if the given list of neighbours points to at least one
   ||| element of the given type
   export %inline
@@ -29,7 +29,7 @@ parameters {0 b,e,c,p,r,t,ch,l : Type}
   ||| True, if the given list of neighbours points to at least one
   ||| element of the given type, bound via a bond of the given order
   export %inline
-  hasNeighbour : 
+  hasNeighbour :
        {auto ce : Cast e Elem}
     -> {auto cb : Cast b BondOrder}
     -> Elem
@@ -84,7 +84,7 @@ parameters {auto cb : Cast b BondOrder}
   nonAromaticBonds hc a = BS (cast hc.value) 0 0 <+> foldMap conv a
     where
       conv : AromBond b -> Bonds
-      conv ab = if ab.arom then neutral else toBonds (cast ab.type)
+      conv ab = if AromBond'.arom ab then neutral else toBonds (cast ab.type)
 
 ||| Total number of neighbours of an atom (including implicit hydrogens)
 export

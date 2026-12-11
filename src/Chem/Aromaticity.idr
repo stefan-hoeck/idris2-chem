@@ -21,12 +21,39 @@ import Text.Molfile.Types
 --------------------------------------------------------------------------------
 
 public export
-record AromBond (a : Type) where
+data QArom = QAFalse | QATrue | QAEither
+
+%runElab derive "QArom" [Show,Eq]
+
+export %inline
+Cast Bool QArom where
+  cast False = QAFalse
+  cast True  = QATrue
+
+export %inline
+Cast QArom Bool where
+  cast QAFalse = False
+  cast _       = True
+
+public export
+record AromBond' (b,a : Type) where
   constructor AB
   type : a
-  arom : Bool
+  arom : b
 
-%runElab derive "AromBond" [Show,Eq,Ord]
+%runElab derive "AromBond'" [Show,Eq,Ord]
+
+public export
+0 AromBond : Type -> Type
+AromBond = AromBond' Bool
+
+public export
+0 AromQBond : Type -> Type
+AromQBond = AromBond' QArom
+
+export
+Cast (AromQBond a) (AromBond a) where
+  cast (AB t a) = AB t $ cast a
 
 ||| True, if the given node is connected to at least one aromatic edge.
 export %inline
@@ -77,7 +104,6 @@ public export
 data AromContrib : Type where
   None : AromContrib
   Val  : Nat -> AromContrib
-  Que  : Nat -> AromContrib
   Any  : AromContrib
 
 %runElab derive "AromContrib" [Show,Eq]
@@ -88,9 +114,6 @@ Semigroup AromContrib where
   _     <+> None  = None
   Any   <+> _     = Any
   _     <+> Any   = Any
-  Que x <+> Que y = Que (x+y)
-  Que x <+> Val y = Que (x+y)
-  Val x <+> Que y = Que (x+y)
   Val x <+> Val y = Val (x+y)
 
 export
@@ -98,21 +121,20 @@ Monoid AromContrib where
   neutral = Val 0
 
 0 Edges : Nat -> Type
-Edges k = SortedSet (Fin k, Fin k)
+Edges k = SortedMap (Fin k, Fin k) QArom
 
 toPair : Fin k -> Fin k -> (Fin k, Fin k)
 toPair x y = if x > y then (y,x) else (x,y)
 
-%inline hasEdge : Fin k -> Fin k -> Edges k -> Bool
-hasEdge x y = contains (toPair x y)
+%inline edgeQArom : Fin k -> Fin k -> Edges k -> QArom
+edgeQArom x y = fromMaybe QAFalse . lookup (toPair x y)
 
 -- we use `n & 7 == 4` here, because the contribution of
 -- every node is counted twice
-hueckel : AromContrib -> Bool
-hueckel None    = False
-hueckel Any     = True
-hueckel (Que n) = prim__and_Integer (cast n) 7 == 4
-hueckel (Val n) = prim__and_Integer (cast n) 7 == 4
+qhueckel : AromContrib -> QArom
+qhueckel Any     = QAEither
+qhueckel None    = QAFalse
+qhueckel (Val n) = cast $ prim__and_Integer (cast n) 7 == 4
 
 --------------------------------------------------------------------------------
 -- Aromaticity Perception
@@ -121,24 +143,39 @@ hueckel (Val n) = prim__and_Integer (cast n) 7 == 4
 parameters {0 e,n   : Type}
            (contrib : n -> AromContrib)
 
-  ||| Perceives aromaticity for a mol graph using the given contribution
+  ||| Perceives aromaticity for a query graph using the given contribution
   ||| function.
   export
-  aromatizeI : {k : _} -> IGraph k e n -> IGraph k (AromBond e) n
-  aromatizeI {k} g =
+  qaromatizeI : {k : _} -> IGraph k e n -> IGraph k (AromQBond e) n
+  qaromatizeI {k} g =
     let bs := foldl (pairs [] neutral) empty (map ecycle . cr $ computeCrAndMCB g)
      in IG $ mapWithIndex (toArom bs) g.graph
 
     where
-      toArom : Edges k -> Fin k -> Adj k e n -> Adj k (AromBond e) n
-      toArom ps m = {neighbours $= mapKV (\n,v => AB v $ hasEdge m n ps)}
+      toArom : Edges k -> Fin k -> Adj k e n -> Adj k (AromQBond e) n
+      toArom ps m = {neighbours $= mapKV (\n,v => AB v $ edgeQArom m n ps)}
 
       pairs : List (Fin k, Fin k) -> AromContrib -> Edges k -> ECycle k -> Edges k
       pairs xs k es all@(E x y _ :: ys) =
         case contrib (lab g x) <+> contrib (lab g y) of
           None => es
           v    => pairs (toPair x y :: xs) (k<+>v) es ys
-      pairs xs k es [] = if hueckel k then foldl (flip insert) es xs else es
+      pairs xs k es [] =
+        case qhueckel k of
+          QAFalse => es
+          qa      => foldl (\m,p => insert p qa m) es xs
+
+  ||| Perceives aromaticity for a mol graph using the given contribution
+  ||| function.
+  export %inline
+  aromatizeI : {k : _} -> IGraph k e n -> IGraph k (AromBond e) n
+  aromatizeI = mapFst cast . qaromatizeI
+
+  ||| Perceives aromaticity for a query graph using the given contribution
+  ||| function.
+  export %inline
+  qaromatize : Graph e n -> Graph (AromQBond e) n
+  qaromatize (G o g) = G o $ qaromatizeI g
 
   ||| Perceives aromaticity for a mol graph using the given contribution
   ||| function.
@@ -188,8 +225,8 @@ sciFiSym (MkAtom el c p r h t ch lb) =
     El i => atomType $ MkAtom i c p r h t ch lb
     _    => case t.hybridization of
       SP3 => Any
-      SP2 => Que 1
-      SP  => Que 1
+      SP2 => Val 1
+      SP  => Val 1
       _   => None
 
 --------------------------------------------------------------------------------
