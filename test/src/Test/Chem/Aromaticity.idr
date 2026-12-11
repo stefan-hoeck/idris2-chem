@@ -16,8 +16,7 @@ readSMO : String -> Either String (Graph SmilesBondOrder SmilesAtomAT)
 readSMO = map (mapFst order . perceiveSmilesAtomTypes) . readSmiles'
 
 toSB : AromBond SmilesBondOrder -> SmilesBondOrder
-toSB ab =
-  if ab.arom then Arom else if ab.type == Arom then Sngl else ab.type
+toSB (AB t a) = if a then Arom else if t == Arom then Sngl else t
 
 to1 : SmilesBondOrder -> SmilesBondOrder
 to1 Arom = Sngl

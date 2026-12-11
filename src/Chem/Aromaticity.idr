@@ -52,8 +52,8 @@ public export
 AromQBond = AromBond' QArom
 
 export
-Cast (AromQBond a) (AromBond a) where
-  cast (AB t a) = AB t $ cast a
+Cast b1 b2 => Cast a1 a2 => Cast (AromBond' a1 b1) (AromBond' a2 b2) where
+  cast (AB t a) = AB (cast t) (cast a)
 
 ||| True, if the given node is connected to at least one aromatic edge.
 export %inline
