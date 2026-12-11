@@ -27,18 +27,15 @@ TargetBond = AromBond BondOrder
 ||| a substructure search
 public export
 0 QueryBond : Type
-QueryBond = AromBond BondOrder
+QueryBond = AromQBond BondOrder
 
 ||| Default matcher for bonds in a substructure search
 export
 matchBond : QueryBond -> TargetBond -> Bool
-matchBond (AB _ True)   t = t.arom
-matchBond (AB Single _) t = True
-matchBond (AB q _)      t = q == t.type
-
-export
-qbond : Cast b BondOrder => AromBond b -> AromBond BondOrder
-qbond (AB t v) = AB (cast t) v
+matchBond (AB _ QATrue)   t = AromBond'.arom t
+matchBond (AB Single _)   t = True
+matchBond (AB q QAEither) t = AromBond'.arom t || q == t.type
+matchBond (AB q _)        t = q == t.type
 
 --------------------------------------------------------------------------------
 -- Atoms
@@ -124,47 +121,45 @@ removeHs g = snd <$> subgraphL g (filter (not . isH . lab g) (nodes g))
 
 parameters {0 e,c,p,r,h,t,ch,l,b : Type}
            {k        : Nat}
-           {auto cb  : Cast b BondOrder}
            {auto cel : Cast e Isotope}
            {auto cch : Cast c Charge}
-           (g        : IGraph k (AromBond b) (Atom e c p r h t ch l))
+           (g        : IGraph k b (Atom e c p r h t ch l))
 
   0 Atm : Type
   Atm = Atom e c p r h t ch l
 
-  explicitHs : AssocList k (AromBond b) -> Nat
+  explicitHs : AssocList k x -> Nat
   explicitHs ns = count (\(x,_) => isH $ lab g x) (pairs ns)
 
-  qadj : Cast e SciFiSym => Adj k (AromBond b) Atm -> Adj k QueryBond QueryAtom
-  qadj (A lbl bs) =
-    let bs2  := map qbond bs
-        eh   := explicitHs bs
-        lbl2 := MkAtom (cast lbl.elem) (cast lbl.charge) () () (EH eh) () () ()
-     in A lbl2 bs2
-
-  tadj : Cast h HCount => Adj k (AromBond b) Atm -> Adj k TargetBond TargetAtom
-  tadj (A lbl bs) =
-    let bs2  := map qbond bs
-        th   := explicitHs bs + cast (value $ cast {to = HCount} lbl.hydrogen)
-        lbl2 := MkAtom (cast lbl.elem) (cast lbl.charge) () () (TH th) () () ()
-     in A lbl2 bs2
 
   ||| Convert an aromatized molecular graph to a target graph to be
   ||| used in a subgraph query.
   export %inline
-  toTarget : Cast h HCount => Graph TargetBond TargetAtom
+  toTarget : Cast h HCount => Cast b TargetBond => Graph TargetBond TargetAtom
   toTarget = G _ $ mapAdj tadj g
+    where
+      tadj : Adj k b Atm -> Adj k TargetBond TargetAtom
+      tadj (A lbl bs) =
+        let th   := explicitHs bs + cast (value $ cast {to = HCount} lbl.hydrogen)
+            lbl2 := MkAtom (cast lbl.elem) (cast lbl.charge) () () (TH th) () () ()
+         in A lbl2 (map cast bs)
 
   ||| Convert an aromatized molecular graph to a query graph to be
   ||| used in a subgraph query.
   export %inline
-  toQuery : Cast e SciFiSym => Graph QueryBond QueryAtom
+  toQuery : Cast e SciFiSym => Cast b QueryBond => Graph QueryBond QueryAtom
   toQuery = removeHs $ mapAdj qadj g
+    where
+      qadj : Adj k b Atm -> Adj k QueryBond QueryAtom
+      qadj (A lbl bs) =
+        let eh   := explicitHs bs
+            lbl2 := MkAtom (cast lbl.elem) (cast lbl.charge) () () (EH eh) () () ()
+         in A lbl2 (map cast bs)
 
 ||| Convert a SMILES graph to one used as a query in a substructure search.
 export
 smilesQuery : SmilesGraphAT -> QueryGraph
-smilesQuery sg = let G o g := aromatize atomType sg in toQuery g
+smilesQuery sg = let G o g := qaromatize atomType sg in toQuery g
 
 ||| Convert a SMILES graph to one used as a target in a substructure search.
 export
@@ -174,12 +169,12 @@ smilesTarget sg = let G o g := aromatize atomType sg in toTarget g
 ||| Convert a .mol-file graph to one used as a query in a substructure search.
 export
 molQuery : MolGraphAT -> QueryGraph
-molQuery sg = let G o g := aromatize atomType sg in toQuery g
+molQuery sg = let G o g := qaromatize atomType sg in toQuery g
 
 ||| Convert a .mol-file graph to one used as a query in a substructure search.
 export
 qmolQuery : QMolGraphAT -> QueryGraph
-qmolQuery sg = let G o g := aromatize sciFiSym sg in toQuery g
+qmolQuery sg = let G o g := qaromatize sciFiSym sg in toQuery g
 
 ||| Convert a .mol-file graph to one used as a target in a substructure search.
 export

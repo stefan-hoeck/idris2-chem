@@ -88,7 +88,7 @@ parameters {0 b,e,p,r,t,c,l : Type}
         let Just cn := lookup (atomCode n) weights     | _ => Nothing
             Just ch := lookup (hydrogenCode n) weights | _ => Nothing
          in Just $ cast h.value * ch + cn
-  
+
   ||| Sums up the logP contributions for all atoms in a molecule.
   |||
   ||| Returns `Nothing` in case `jpLogPContrib` returns `Nothing` for
@@ -134,7 +134,7 @@ parameters {0 b,e,p,r,t,c,l : Type}
 
   nextToAromatic : AssocList k (AromBond b) -> Bool
   nextToAromatic ns =
-    not (any AromBond.arom ns) &&
+    not (any AromBond'.arom ns) &&
     any (\(n,b) => Single == cast b && isAromatic g n) (pairs ns)
 
   doubleBondHetero : AssocList k (AromBond b) -> Bool
@@ -164,7 +164,7 @@ parameters {0 b,e,p,r,t,c,l : Type}
       2 =>
         if      hasElem g N ns then 1
         else if hasElem g S ns then 2
-        else if any AromBond.arom ns then 8
+        else if any AromBond'.arom ns then 8
         else    3
       1 =>
         if      hasElem g N ns then 4
@@ -186,7 +186,7 @@ parameters {0 b,e,p,r,t,c,l : Type}
         else if single (bondsWhere isPolar ns) > Z then 3
         else                                 4
       2 =>
-        if      any AromBond.arom ns then 5
+        if      any AromBond'.arom ns then 5
         else if doubleBondHetero ns  then 6
         else                              7
       1 => 8
@@ -196,7 +196,7 @@ parameters {0 b,e,p,r,t,c,l : Type}
   carbonSpecial h ns =
     case cast h.value + length ns of
       4 => if single (bondsWhere isPolar ns) > Z then 3 else 2
-      3 => case any AromBond.arom ns of
+      3 => case any AromBond'.arom ns of
         True => case bondsWhere isPolar ns of
           ABS 0 (S _) _ _ => 11
           ABS 1 0     _ _ => 5
@@ -243,9 +243,9 @@ parameters {0 b,e,p,r,t,c,l : Type}
   subsel H h ns = hydrogenSpecial (keys ns)
   subsel F h ns = fluorineSpecial (keys ns)
   subsel _ h ns =
-    if any AromBond.arom ns then 10 else numBonds $ bondsWhere isPolar ns
--- -- 
--- -- 
+    if any AromBond'.arom ns then 10 else numBonds $ bondsWhere isPolar ns
+-- --
+-- --
 
 weights =
   fromList
