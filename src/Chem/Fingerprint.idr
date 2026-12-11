@@ -82,8 +82,8 @@ modToFin {n = S k} x = restrict k x
 export
 setHashBit :
      {t : _}
-  -> (0 p : IsSucc (FPLength t))
-  => Fingerprint t
+  -> {auto 0 p : IsSucc (FPLength t)}
+  -> Fingerprint t
   -> Integer
   -> Fingerprint t
 setHashBit fp hash = setBit fp $ modToFin hash
@@ -95,10 +95,7 @@ setBitIndices fp = map finToNat $ filter (testBit fp) (allFins (FPLength t))
 
 ||| Pretty print for the Fingerprint value, version and bitlength
 export
-showFP :
-      {t : _}
-      -> Fingerprint t
-      -> String
+showFP : {t : _} -> Fingerprint t -> String
 showFP (FP val) =
   "Value: " ++ show val ++ ", Version: " ++ show t ++
     ", Bitlength: " ++ show (FPLength t)
