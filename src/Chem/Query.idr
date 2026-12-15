@@ -115,6 +115,12 @@ Cast SciFiSym Isotope where
 Cast SciFiSym Elem where
   cast = elem . cast {to = Isotope}
 
+Cast (AromBond' b MolBond) (AromBond' b BondOrder) where
+  cast (AB x y) = AB (cast x) y
+
+Cast (AromBond' b SmilesBond) (AromBond' b BondOrder) where
+  cast (AB x y) = AB (cast x) y
+
 -- remove explicit hydrogens from a query graph
 removeHs : {k : _} -> IGraph k QueryBond QueryAtom -> QueryGraph
 removeHs g = snd <$> subgraphL g (filter (not . isH . lab g) (nodes g))
