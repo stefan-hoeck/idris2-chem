@@ -115,9 +115,11 @@ Cast SciFiSym Isotope where
 Cast SciFiSym Elem where
   cast = elem . cast {to = Isotope}
 
+export
 Cast (AromBond' b MolBond) (AromBond' b BondOrder) where
   cast (AB x y) = AB (cast x) y
 
+export
 Cast (AromBond' b SmilesBond) (AromBond' b BondOrder) where
   cast (AB x y) = AB (cast x) y
 
